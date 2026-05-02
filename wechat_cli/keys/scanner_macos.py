@@ -1,5 +1,6 @@
 """macOS 密钥提取 — 通过 C 二进制扫描微信进程内存"""
 
+import json
 import os
 import platform
 import plistlib
@@ -114,6 +115,19 @@ def _resign_wechat():
     return True, None
 
 
+def _load_existing_keys(output_path):
+    if not os.path.exists(output_path):
+        return {}
+    try:
+        with open(output_path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return data
+
+
 def extract_keys(db_dir, output_path, pid=None):
     """通过 C 二进制提取 macOS 微信数据库密钥。
 
@@ -127,10 +141,8 @@ def extract_keys(db_dir, output_path, pid=None):
         pid: 未使用（C 二进制自动检测进程）
 
     Returns:
-        dict: salt_hex -> enc_key_hex 映射
+        dict: rel_path -> key info 映射
     """
-    import json
-
     binary = _find_binary()
 
     # C 二进制的工作目录需要是 db_storage 的父目录
@@ -201,22 +213,32 @@ def extract_keys(db_dir, output_path, pid=None):
             f"stdout: {result.stdout}\nstderr: {result.stderr}"
         )
 
-    # 读取并转存到 output_path
+    # 读取 C 二进制本轮扫描结果，并与已有结果合并，避免多轮扫描互相覆盖。
     with open(c_output, encoding="utf-8") as f:
         keys_data = json.load(f)
+    if not isinstance(keys_data, dict):
+        raise RuntimeError(f"C 二进制生成了异常密钥文件: {c_output}")
+
+    existing_keys = _load_existing_keys(output_path)
+    merged_keys = dict(existing_keys)
+    added = 0
+    updated = 0
+    for rel, info in keys_data.items():
+        if rel not in merged_keys:
+            added += 1
+        elif merged_keys[rel] != info:
+            updated += 1
+        merged_keys[rel] = info
 
     with open(output_path, 'w', encoding='utf-8') as f:
-        json.dump(keys_data, f, indent=2, ensure_ascii=False)
+        json.dump(merged_keys, f, indent=2, ensure_ascii=False)
 
     # 清理 C 二进制的临时输出
     if os.path.abspath(c_output) != os.path.abspath(output_path):
         os.remove(c_output)
 
-    # 构建 salt -> key 映射
-    key_map = {}
-    for rel, info in keys_data.items():
-        if isinstance(info, dict) and "enc_key" in info and "salt" in info:
-            key_map[info["salt"]] = info["enc_key"]
-
-    print(f"\n[+] 提取到 {len(key_map)} 个密钥，保存到: {output_path}")
-    return key_map
+    kept = len(merged_keys) - len(keys_data)
+    print(f"\n[+] 本轮提取到 {len(keys_data)} 个数据库密钥")
+    print(f"[+] 新增 {added} 个，更新 {updated} 个，保留旧密钥 {kept} 个")
+    print(f"[+] 合并后共 {len(merged_keys)} 个数据库密钥，保存到: {output_path}")
+    return merged_keys

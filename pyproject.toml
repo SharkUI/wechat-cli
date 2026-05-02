@@ -20,4 +20,4 @@ wechat-cli = "wechat_cli.main:cli"
 where = ["."]
 
 [tool.setuptools.package-data]
-wechat_cli = ["bin/*"]
+wechat_cli = ["bin/*", "web/*"]

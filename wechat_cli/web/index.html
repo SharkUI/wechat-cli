@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WeChat CLI</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <header class="brand">
+          <div>
+            <h1>WeChat CLI</h1>
+            <p>本地消息浏览</p>
+          </div>
+          <button id="refreshSessions" class="icon-button" title="刷新会话" aria-label="刷新会话">↻</button>
+        </header>
+
+        <div class="search-box">
+          <input id="sessionFilter" type="search" placeholder="筛选会话">
+        </div>
+
+        <nav id="sessions" class="session-list" aria-label="会话列表"></nav>
+      </aside>
+
+      <main class="content">
+        <section class="toolbar">
+          <div class="current-chat">
+            <span id="chatType" class="badge">会话</span>
+            <h2 id="chatTitle">选择一个会话</h2>
+          </div>
+          <div class="toolbar-actions">
+            <select id="messageType" title="消息类型">
+              <option value="">全部类型</option>
+              <option value="text">文本</option>
+              <option value="image">图片</option>
+              <option value="voice">语音</option>
+              <option value="video">视频</option>
+              <option value="link">链接</option>
+              <option value="file">文件</option>
+              <option value="system">系统</option>
+            </select>
+            <input id="globalSearch" type="search" placeholder="搜索消息">
+            <button id="searchAll">全局搜索</button>
+            <button id="searchChat" disabled>当前会话</button>
+          </div>
+        </section>
+
+        <section id="messages" class="message-pane">
+          <div class="empty-state">
+            <h3>准备好了</h3>
+            <p>左侧选择会话查看最近消息，或在上方搜索。</p>
+          </div>
+        </section>
+
+        <section class="bottom-bar">
+          <button id="olderMessages" disabled>更早消息</button>
+          <div id="statusText" class="status">本机服务已连接</div>
+        </section>
+      </main>
+
+      <aside class="contacts-panel">
+        <header>
+          <h2>联系人</h2>
+          <input id="contactSearch" type="search" placeholder="搜索联系人">
+        </header>
+        <div id="contacts" class="contacts-list"></div>
+      </aside>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

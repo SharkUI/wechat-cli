@@ -30,6 +30,7 @@ Thumbs.db
 
 # Project-specific
 .claude/
+.wechat-cli-web-cache/
 *.db
 *.db-wal
 *.db-shm
